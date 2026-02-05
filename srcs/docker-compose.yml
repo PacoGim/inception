@@ -1,0 +1,131 @@
+services:
+  nginx:
+    build: requirements/nginx
+    image: nginx
+    container_name: c_nginx
+    env_file: ~/.yes/.env
+    volumes:
+      - wordpress_data:/var/www/wordpress
+    ports:
+      - "443:443"
+    restart: unless-stopped
+    depends_on:
+      - mariadb
+      - wordpress
+
+  mariadb:
+    build: requirements/mariadb
+    image: mariadb
+    container_name: c_mariadb
+    env_file: ~/.yes/.env
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_admin
+      WORDPRESS_ADMIN_PASSWORD_FILE: /run/secrets/wordpress_admin
+      ADMIN_PASSWORD_FILE: /run/secrets/db_admin
+      ADMINER_READ_PASSWORD_FILE: /run/secrets/adminer_read
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    secrets:
+      - adminer_read
+      - db_admin
+      - wordpress_admin
+    restart: unless-stopped
+
+  wordpress:
+    build: requirements/wordpress
+    image: wordpress
+    container_name: c_wordpress
+    env_file: ~/.yes/.env
+    volumes:
+      - wordpress_data:/var/www/wordpress
+    restart: unless-stopped
+    depends_on:
+      - mariadb
+      - redis
+      
+  redis:
+    build: requirements/bonus/redis
+    image: redis
+    container_name: c_redis
+    volumes:
+      - redis_data:/var/lib/redis
+    restart: unless-stopped
+    
+  adminer:
+    build: requirements/bonus/adminer
+    image: adminer
+    container_name: c_adminer
+    depends_on:
+      - mariadb
+    ports:
+      - "3363:3363"
+    restart: unless-stopped
+    
+  nodejs:
+    build: requirements/bonus/nodejs
+    image: nodejs
+    container_name: c_nodejs
+    ports:
+      - 3000:3000
+    restart: unless-stopped
+    
+  portainer:
+    build: requirements/bonus/portainer
+    image: portainer
+    container_name: c_portainer
+    ports:
+      - 9000:9000
+    volumes:
+      - portainer_data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    
+  ftp:
+    container_name: "c_ftp"
+    image: "ftp"
+    build: requirements/bonus/ftp
+    volumes:
+      - wordpress_data:/home/ftpuser/ftp
+    ports:
+      - "2121:2121"
+      - "30000-30009:30000-30009"
+    restart: "unless-stopped"
+
+secrets:
+  adminer_read:
+    file: ~/.yes/secrets/cow.txt
+  db_admin:
+    file: ~/.yes/secrets/dexter.txt
+  wordpress_admin:
+    file: ~/.yes/secrets/wordpress.txt
+    
+networks:
+  default:
+    name: inception_network
+    driver: bridge
+
+volumes:
+  wordpress_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOME}/data/wordpress
+  mariadb_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOME}/data/mariadb
+  redis_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOME}/data/redis
+  portainer_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${HOME}/data/portainer
