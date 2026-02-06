@@ -1,6 +1,6 @@
 # Inception - 42 School Project
 
-Technologies: Docker, Bash, Linux, Nginx, MySQL, PHP
+Technologies: Docker, Bash, Linux, Nginx, MartiaDB, PHP, FTP
 
 ## Overview
 
